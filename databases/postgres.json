@@ -14,8 +14,7 @@
     "dockerImages": {
       "PostgreSQL 16 (Alpine)": "postgres:16-alpine",
       "PostgreSQL 17 (Alpine)": "postgres:17-alpine",
-      "PostgreSQL 15 (Alpine)": "postgres:15-alpine",
-      "Midnight Debian Base": "ghcr.io/midnight-panel/base:debian"
+      "PostgreSQL 15 (Alpine)": "postgres:15-alpine"
     },
     "defaultDockerImage": "postgres:16-alpine",
     "startupCommand": "if [ ! -f /home/container/data/PG_VERSION ]; then initdb -D /home/container/data -U {{POSTGRES_USER}} -E UTF8 --pwfile=<(echo -n \"{{POSTGRES_PASSWORD}}\"); echo \"host all all 0.0.0.0/0 md5\" >> /home/container/data/pg_hba.conf; fi; postgres -D /home/container/data -p {{SERVER_PORT}} -h 0.0.0.0",

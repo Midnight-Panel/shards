@@ -12,22 +12,15 @@
     "author": "Midnight Team",
     "version": "1.0.0",
     "dockerImages": {
-      "Midnight Debian Base": "ghcr.io/midnight-panel/base:debian",
-      "Official Caddy": "caddy:alpine"
+      "Midnight Debian Base": "ghcr.io/midnight-panel/base:debian"
     },
     "defaultDockerImage": "ghcr.io/midnight-panel/base:debian",
     "startupCommand": "./caddy run --config /home/container/Caddyfile --adapter caddyfile",
     "stopCommand": "./caddy stop",
     "stopSignal": "SIGINT",
-    "configFiles": [
-      {
-        "path": "Caddyfile",
-        "parser": "properties",
-        "mappings": {}
-      }
-    ],
+    "configFiles": [],
     "startupDone": "serving initial configuration",
-    "installScript": "#!/bin/bash\n# Midnight Reverse Proxy Installation Script\nset -e\napk add --no-cache curl tar\n\ncd /mnt/server\nARCH=$(uname -m)\nif [ \"$ARCH\" = \"x86_64\" ]; then\n    BIN_ARCH=\"linux_amd64\"\nelif [ \"$ARCH\" = \"aarch64\" ]; then\n    BIN_ARCH=\"linux_arm64\"\nelse\n    BIN_ARCH=\"linux_amd64\"\nfi\n\necho \"Downloading Caddy core for $BIN_ARCH...\"\ncurl -sSL -o caddy.tar.gz \"https://github.com/caddyserver/caddy/releases/latest/download/caddy_${BIN_ARCH#linux_}_${BIN_ARCH}.tar.gz\"\ntar -xzf caddy.tar.gz caddy\nrm -f caddy.tar.gz\nchmod +x caddy\n\nif [ ! -f \"Caddyfile\" ]; then\ncat << 'EOF' > Caddyfile\n:{{SERVER_PORT}} {\n    reverse_proxy {{UPSTREAM_TARGET}} {\n        header_up Host {upstream_hostport}\n        header_up X-Real-IP {remote_host}\n        header_up X-Forwarded-For {remote_host}\n        header_up X-Forwarded-Proto {scheme}\n    }\n    log {\n        output file /home/container/access.log\n    }\n}\nEOF\nfi\n\necho \"Midnight Reverse Proxy installation complete!\"\n",
+    "installScript": "#!/bin/bash\n# Midnight Reverse Proxy Installation Script\nset -e\napk add --no-cache curl jq tar\n\ncd /mnt/server\nARCH=$(uname -m)\nif [ \"$ARCH\" = \"x86_64\" ]; then\n    BIN_ARCH=\"linux_amd64\"\nelif [ \"$ARCH\" = \"aarch64\" ]; then\n    BIN_ARCH=\"linux_arm64\"\nelse\n    echo \"Unsupported architecture: $ARCH\" >&2\n    exit 1\nfi\n\nRELEASE=$(curl -fsSL https://api.github.com/repos/caddyserver/caddy/releases/latest)\nVERSION=$(printf \"%s\" \"$RELEASE\" | jq -r '.tag_name | sub(\"^v\"; \"\")')\nDOWNLOAD_URL=$(printf \"%s\" \"$RELEASE\" | jq -r --arg name \"caddy_${VERSION}_${BIN_ARCH}.tar.gz\" '.assets[] | select(.name == $name) | .browser_download_url')\nif [ -z \"$DOWNLOAD_URL\" ] || [ \"$DOWNLOAD_URL\" = \"null\" ]; then\n    echo \"Could not find a Caddy release for $BIN_ARCH\" >&2\n    exit 1\nfi\n\necho \"Downloading Caddy $VERSION for $BIN_ARCH...\"\ncurl -fsSL -o caddy.tar.gz \"$DOWNLOAD_URL\"\ntar -xzf caddy.tar.gz caddy\nrm -f caddy.tar.gz\nchmod +x caddy\n\nif [ ! -f \"Caddyfile\" ]; then\ncat << 'EOF' > Caddyfile\n:{{SERVER_PORT}} {\n    reverse_proxy {{UPSTREAM_TARGET}} {\n        header_up Host {upstream_hostport}\n        header_up X-Real-IP {remote_host}\n        header_up X-Forwarded-For {remote_host}\n        header_up X-Forwarded-Proto {scheme}\n    }\n    log {\n        output file /home/container/access.log\n    }\n}\nEOF\nfi\n\necho \"Midnight Reverse Proxy installation complete!\"\n",
     "installImage": "ghcr.io/midnight-panel/installers:alpine",
     "installInterpreter": "/bin/bash",
     "features": {

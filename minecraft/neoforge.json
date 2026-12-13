@@ -12,8 +12,7 @@
     "author": "NeoForged & Midnight Team",
     "version": "1.21.1",
     "dockerImages": {
-      "Midnight Java 21 (Recommended)": "ghcr.io/midnight-panel/java:21",
-      "Midnight Java 17": "ghcr.io/midnight-panel/java:17"
+      "Midnight Java 21 (Recommended)": "ghcr.io/midnight-panel/java:21"
     },
     "defaultDockerImage": "ghcr.io/midnight-panel/java:21",
     "startupCommand": "./run.sh nogui",

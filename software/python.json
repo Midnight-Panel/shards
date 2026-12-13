@@ -17,12 +17,12 @@
       "Midnight Python 3.10": "ghcr.io/midnight-panel/python:3.10"
     },
     "defaultDockerImage": "ghcr.io/midnight-panel/python:3.12",
-    "startupCommand": "if [[ -d .git ]] && [[ \"{{GIT_AUTO_UPDATE}}\" == \"1\" ]]; then git pull; fi; if [[ -f requirements.txt ]] && [[ \"{{AUTO_UPDATE}}\" == \"1\" ]]; then pip install --no-cache-dir -r requirements.txt; fi; python3 {{MAIN_FILE}} {{ADDITIONAL_ARGS}}",
+    "startupCommand": "set -e; if [[ -d .git ]] && [[ \"{{GIT_AUTO_UPDATE}}\" == \"1\" ]]; then git pull; fi; if [[ -f requirements.txt ]]; then mkdir -p .python-packages; REQUIREMENTS_HASH=$(sha256sum requirements.txt | cut -d ' ' -f1); if [[ ! -f .python-packages/.requirements.sha256 ]] || [[ \"$(cat .python-packages/.requirements.sha256)\" != \"$REQUIREMENTS_HASH\" ]] || [[ \"{{AUTO_UPDATE}}\" == \"1\" ]]; then python3 -m pip install --upgrade --no-cache-dir --target .python-packages -r requirements.txt; printf '%s\\n' \"$REQUIREMENTS_HASH\" > .python-packages/.requirements.sha256; fi; fi; PYTHONPATH=\"/home/container/.python-packages${PYTHONPATH:+:$PYTHONPATH}\" python3 {{MAIN_FILE}} {{ADDITIONAL_ARGS}}",
     "stopCommand": "",
     "stopSignal": "SIGINT",
     "configFiles": [],
     "startupDone": "",
-    "installScript": "#!/bin/bash\n# Python Application Installation Script for Midnight Panel\nset -e\napk add --no-cache git curl ca-certificates build-base\n\ncd /mnt/server\n\nif [ ! -z \"${GIT_ADDRESS}\" ]; then\n    echo \"Cloning git repository: ${GIT_ADDRESS}...\"\n    if [ -z \"${GIT_BRANCH}\" ]; then\n        GIT_BRANCH=\"main\"\n    fi\n    git clone -b ${GIT_BRANCH} ${GIT_ADDRESS} .\nfi\n\nif [ -f \"requirements.txt\" ]; then\n    echo \"Found requirements.txt, installing Python packages...\"\n    pip install --no-cache-dir -r requirements.txt\nfi\n\necho \"Python application installation completed!\"\n",
+    "installScript": "#!/bin/bash\n# Python Application Installation Script for Midnight Panel\nset -e\ncd /mnt/server\n\nif [ ! -z \"${GIT_ADDRESS}\" ]; then\n    echo \"Cloning git repository: ${GIT_ADDRESS}...\"\n    if [ -z \"${GIT_BRANCH}\" ]; then\n        GIT_BRANCH=\"main\"\n    fi\n    git clone -b \"${GIT_BRANCH}\" \"${GIT_ADDRESS}\" .\nfi\n\necho \"Python application installation completed!\"\n",
     "installImage": "ghcr.io/midnight-panel/installers:alpine",
     "installInterpreter": "/bin/bash",
     "features": {

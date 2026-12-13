@@ -12,8 +12,7 @@
     "author": "Jakub Vrána & Midnight Team",
     "version": "4.8.1",
     "dockerImages": {
-      "Midnight PHP 8.3 (Recommended)": "ghcr.io/midnight-panel/php:8.3",
-      "PHP 8.3 Alpine": "php:8.3-cli-alpine"
+      "Midnight PHP 8.3 (Recommended)": "ghcr.io/midnight-panel/php:8.3"
     },
     "defaultDockerImage": "ghcr.io/midnight-panel/php:8.3",
     "startupCommand": "php -S 0.0.0.0:{{SERVER_PORT}} {{ADDITIONAL_ARGS}}",

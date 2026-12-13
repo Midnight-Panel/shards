@@ -14,7 +14,10 @@ In Midnight Panel, **Shards** (the modern equivalent to "eggs" in legacy panels)
 
 ## 🐳 Official Container Images (`ghcr.io/midnight-panel/...`)
 
-All Shards use official, hardened, Multi-Arch (`linux/amd64` and `linux/arm64`) container images hosted on GitHub Container Registry under **`ghcr.io/midnight-panel/...`**.
+Shards select the runtime image they need. Images built by this repository are published under
+**`ghcr.io/midnight-panel/...`**; game-server images may be limited to `linux/amd64` because of
+upstream game binaries. Check the [container guide](containers/README.md) for the available images
+and their platform support.
 
 See the full [Containers Specification and Guide](containers/README.md) for Dockerfiles and build scripts.
 
@@ -44,7 +47,7 @@ The repository currently includes **35 verified Shards** across 5 collections:
 | **Counter-Strike 2** | [`cs2.json`](games/cs2.json) | 730 | `ghcr.io/midnight-panel/games:source` | Valve's CS2 dedicated server on Source 2 |
 | **Palworld** | [`palworld.json`](games/palworld.json) | 2394010 | `ghcr.io/midnight-panel/games:source` | Multiplayer dedicated server on Unreal Engine 5 |
 | **Valheim** | [`valheim.json`](games/valheim.json) | 896660 | `ghcr.io/midnight-panel/games:source` | Viking survival server with procedural worlds |
-| **Terraria (TShock)** | [`terraria-tshock.json`](games/terraria-tshock.json) | Custom | `ghcr.io/midnight-panel/base:debian` | TShock server with plugin & permissions system |
+| **Terraria (TShock)** | [`terraria-tshock.json`](games/terraria-tshock.json) | Custom | `ghcr.io/midnight-panel/dotnet:8` | TShock server with plugin & permissions system |
 | **Team Fortress 2** | [`tf2.json`](games/tf2.json) | 232250 | `ghcr.io/midnight-panel/games:source` | Source engine multiplayer team shooter |
 | **ARK: Survival Evolved**| [`ark-se.json`](games/ark-se.json) | 376030 | `ghcr.io/midnight-panel/games:source` | ARK dedicated server with mod & map support |
 | **7 Days to Die** | [`7daystodie.json`](games/7daystodie.json) | 294420 | `ghcr.io/midnight-panel/games:source` | Voxel zombie sandbox survival server |
@@ -110,9 +113,11 @@ To validate all Shards and update [`index.json`](index.json):
 ```bash
 npm test
 # or
-node tools/validate.js
+npm run validate
 ```
 
+`npm test` runs focused validator tests and checks every Shard. The catalog is only updated
+when all Shards are valid, and repeated runs do not rewrite an unchanged catalog.
 All Pull Requests are automatically tested with GitHub Actions.
 
 ---

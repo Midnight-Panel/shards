@@ -13,8 +13,7 @@
     "version": "1.21",
     "dockerImages": {
       "Midnight Java 21 (Recommended)": "ghcr.io/midnight-panel/java:21",
-      "Midnight Java 17": "ghcr.io/midnight-panel/java:17",
-      "Midnight Java 8": "ghcr.io/midnight-panel/java:8"
+      "Midnight Java 17": "ghcr.io/midnight-panel/java:17"
     },
     "defaultDockerImage": "ghcr.io/midnight-panel/java:21",
     "startupCommand": "java -Xms128M -XX:MaxRAMPercentage=95.0 -jar {{SERVER_JARFILE}}",

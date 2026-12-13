@@ -19,5 +19,5 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run Shards Validator & Catalog Check
-        run: node tools/validate.js
+      - name: Test and validate Shards
+        run: npm test

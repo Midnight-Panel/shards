@@ -21,8 +21,8 @@
     "stopSignal": "SIGINT",
     "configFiles": [],
     "startupDone": "",
-    "installScript": "#!/bin/bash\n# Go Application Installation Script for Midnight Panel\nset -e\napk add --no-cache git curl ca-certificates go\n\ncd /mnt/server\n\nif [ ! -z \"${GIT_ADDRESS}\" ]; then\n    echo \"Cloning git repository: ${GIT_ADDRESS}...\"\n    if [ -z \"${GIT_BRANCH}\" ]; then\n        GIT_BRANCH=\"main\"\n    fi\n    git clone -b ${GIT_BRANCH} ${GIT_ADDRESS} .\n    if [ -f \"go.mod\" ]; then\n        echo \"Compiling Go application...\"\n        go build -o \"${EXECUTABLE}\"\n    fi\nfi\n\nif [ -f \"${EXECUTABLE}\" ]; then\n    chmod +x \"${EXECUTABLE}\"\nfi\n\necho \"Golang installation completed!\"\n",
-    "installImage": "ghcr.io/midnight-panel/installers:alpine",
+    "installScript": "#!/bin/bash\n# Go Application Installation Script for Midnight Panel\nset -e\ncd /mnt/server\n\nif [ ! -z \"${GIT_ADDRESS}\" ]; then\n    echo \"Cloning git repository: ${GIT_ADDRESS}...\"\n    if [ -z \"${GIT_BRANCH}\" ]; then\n        GIT_BRANCH=\"main\"\n    fi\n    git clone -b ${GIT_BRANCH} ${GIT_ADDRESS} .\n    if [ -f \"go.mod\" ]; then\n        echo \"Compiling Go application...\"\n        go build -o \"${EXECUTABLE}\"\n    fi\nfi\n\nif [ -f \"${EXECUTABLE}\" ]; then\n    chmod +x \"${EXECUTABLE}\"\nfi\n\necho \"Golang installation completed!\"\n",
+    "installImage": "ghcr.io/midnight-panel/golang:1.23",
     "installInterpreter": "/bin/bash",
     "features": {
       "eula": false,

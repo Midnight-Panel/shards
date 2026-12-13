@@ -2,7 +2,10 @@
 
 Official container images and runtimes for [Midnight Panel](https://github.com/Midnight-Panel/panel) and Shards, hosted on GitHub Container Registry under **`ghcr.io/midnight-panel/...`**.
 
-All images are built with **Multi-Arch support (`linux/amd64` and `linux/arm64`)**, include a dedicated `container` user (UID 1000), and use the Midnight entrypoint script.
+Runtime images use a dedicated `container` user (UID 1000) and the Midnight entrypoint script.
+Most runtime images support `linux/amd64` and `linux/arm64`; game runtimes and the Debian
+SteamCMD installer are `linux/amd64` only. Installer images run as root so installation
+scripts can install packages and prepare server files.
 
 ---
 

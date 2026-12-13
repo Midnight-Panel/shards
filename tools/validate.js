@@ -29,21 +29,30 @@ function getJsonFiles(dir) {
 
 function validateShard(filePath) {
   const relPath = path.relative(rootDir, filePath).replace(/\\/g, '/');
-  const errors = [];
-  const warnings = [];
 
   let content;
   try {
     content = fs.readFileSync(filePath, 'utf8');
   } catch (err) {
-    return { relPath, errors: [`Failed to read file: ${err.message}`], warnings };
+    return { relPath, errors: [`Failed to read file: ${err.message}`], warnings: [] };
   }
 
   let pkg;
   try {
     pkg = JSON.parse(content);
   } catch (err) {
-    return { relPath, errors: [`Invalid JSON: ${err.message}`], warnings };
+    return { relPath, errors: [`Invalid JSON: ${err.message}`], warnings: [] };
+  }
+
+  return validateShardData(pkg, relPath);
+}
+
+export function validateShardData(pkg, relPath = 'fixture.json') {
+  const errors = [];
+  const warnings = [];
+
+  if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) {
+    return { relPath, errors: [`Shard file must contain a JSON object`], warnings };
   }
 
   if (pkg.formatVersion !== 'midnight_shard_v1') {
@@ -81,47 +90,102 @@ function validateShard(filePath) {
 
   if (!shard.defaultDockerImage) {
     errors.push(`Missing shard.defaultDockerImage`);
+  } else if (
+    shard.dockerImages &&
+    typeof shard.dockerImages === 'object' &&
+    !Object.values(shard.dockerImages).includes(shard.defaultDockerImage)
+  ) {
+    errors.push(`shard.defaultDockerImage is not present in shard.dockerImages`);
   }
 
-  if (!shard.dockerImages || typeof shard.dockerImages !== 'object' || Object.keys(shard.dockerImages).length === 0) {
+  if (
+    !shard.dockerImages ||
+    typeof shard.dockerImages !== 'object' ||
+    Array.isArray(shard.dockerImages) ||
+    Object.keys(shard.dockerImages).length === 0
+  ) {
     errors.push(`shard.dockerImages must be an object with at least one image mapping`);
+  } else {
+    for (const [label, image] of Object.entries(shard.dockerImages)) {
+      if (!label || typeof image !== 'string' || !image.trim()) {
+        errors.push(`Invalid Docker image mapping '${label}'`);
+      }
+    }
   }
 
-  if (!shard.startupCommand || typeof shard.startupCommand !== 'string') {
+  if (!shard.installImage || typeof shard.installImage !== 'string' || !shard.installImage.trim()) {
+    errors.push(`Missing shard.installImage`);
+  }
+
+  if (!shard.installInterpreter || typeof shard.installInterpreter !== 'string' || !shard.installInterpreter.trim()) {
+    errors.push(`Missing shard.installInterpreter`);
+  }
+
+  if (!shard.installScript || typeof shard.installScript !== 'string' || !shard.installScript.trim()) {
+    errors.push(`Missing shard.installScript`);
+  }
+
+  if (!shard.startupCommand || typeof shard.startupCommand !== 'string' || !shard.startupCommand.trim()) {
     errors.push(`Missing shard.startupCommand`);
   }
 
-  // Validate placeholders in startupCommand
+  // Validate placeholders in every shard command and mapped config value.
   const definedVars = new Set();
   if (Array.isArray(shard.variables)) {
     for (const v of shard.variables) {
-      if (!v.name) errors.push(`A variable is missing 'name'`);
-      if (!v.envVariable) {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) {
+        errors.push(`A variable entry must be an object`);
+        continue;
+      }
+      if (!v.name || typeof v.name !== 'string') errors.push(`A variable is missing 'name'`);
+      if (!v.envVariable || typeof v.envVariable !== 'string') {
         errors.push(`A variable is missing 'envVariable'`);
       } else {
-        definedVars.add(v.envVariable.toUpperCase());
+        const envVariable = v.envVariable.toUpperCase();
+        if (definedVars.has(envVariable)) {
+          errors.push(`Duplicate variable envVariable '${v.envVariable}'`);
+        }
+        definedVars.add(envVariable);
       }
     }
   } else {
     errors.push(`shard.variables must be an array`);
   }
 
-  if (shard.startupCommand) {
+  const placeholderSources = [
+    shard.startupCommand,
+    shard.installScript,
+    ...(Array.isArray(shard.configFiles)
+      ? shard.configFiles.flatMap((configFile) => Object.values(configFile.mappings || {}))
+      : [])
+  ];
+
+  for (const source of placeholderSources) {
+    if (typeof source !== 'string') continue;
     const placeholderRegex = /\{\{([a-zA-Z0-9_-]+)\}\}/g;
     let match;
-    while ((match = placeholderRegex.exec(shard.startupCommand)) !== null) {
+    while ((match = placeholderRegex.exec(source)) !== null) {
       const varName = match[1].toUpperCase();
       if (!SYSTEM_VARIABLES.has(varName) && !definedVars.has(varName)) {
-        errors.push(`Undefined placeholder '{{${match[1]}}}' in startupCommand. Must be in variables or system variables`);
+        errors.push(`Undefined placeholder '{{${match[1]}}}'. Must be in variables or system variables`);
       }
     }
   }
 
-  if (Array.isArray(shard.configFiles)) {
+  if (!Array.isArray(shard.configFiles)) {
+    errors.push(`shard.configFiles must be an array`);
+  } else {
     for (const cf of shard.configFiles) {
-      if (!cf.path) errors.push(`Config file entry missing 'path'`);
-      if (!cf.parser || !VALID_PARSERS.has(cf.parser.toLowerCase())) {
+      if (!cf || typeof cf !== 'object' || Array.isArray(cf)) {
+        errors.push(`Config file entry must be an object`);
+        continue;
+      }
+      if (!cf.path || typeof cf.path !== 'string') errors.push(`Config file entry missing 'path'`);
+      if (!cf.parser || typeof cf.parser !== 'string' || !VALID_PARSERS.has(cf.parser.toLowerCase())) {
         errors.push(`Config file '${cf.path}' has unsupported parser '${cf.parser}'`);
+      }
+      if (!cf.mappings || typeof cf.mappings !== 'object' || Array.isArray(cf.mappings)) {
+        errors.push(`Config file '${cf.path}' mappings must be an object`);
       }
     }
   }
@@ -165,24 +229,41 @@ function run() {
     }
   }
 
-  // Generate index.json
+  if (totalErrors > 0) {
+    console.error(`\n💥 Validation completed with ${totalErrors} error(s) and ${totalWarnings} warning(s). Catalog index was not changed.`);
+    process.exit(1);
+  }
+
   const indexPath = path.join(rootDir, 'index.json');
   manifest.sort((a, b) => a.collection.localeCompare(b.collection) || a.name.localeCompare(b.name));
-  const indexData = {
+  const catalog = {
     schemaVersion: 'midnight_shard_catalog_v1',
-    generatedAt: new Date().toISOString(),
     totalShards: manifest.length,
     shards: manifest
   };
-  fs.writeFileSync(indexPath, JSON.stringify(indexData, null, 2) + '\n', 'utf8');
-  console.log(`\n📦 Successfully generated catalog index: ${path.relative(rootDir, indexPath)} (${manifest.length} shards)`);
-
-  if (totalErrors > 0) {
-    console.error(`\n💥 Validation completed with ${totalErrors} error(s) and ${totalWarnings} warning(s).`);
-    process.exit(1);
-  } else {
-    console.log(`\n🎉 All ${files.length} shard(s) validated successfully!`);
+  let existingIndex;
+  try {
+    existingIndex = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
+  } catch {
+    existingIndex = null;
   }
+
+  const existingCatalog = existingIndex && {
+    schemaVersion: existingIndex.schemaVersion,
+    totalShards: existingIndex.totalShards,
+    shards: existingIndex.shards
+  };
+  if (JSON.stringify(existingCatalog) !== JSON.stringify(catalog)) {
+    const indexData = { ...catalog, generatedAt: new Date().toISOString() };
+    fs.writeFileSync(indexPath, JSON.stringify(indexData, null, 2) + '\n', 'utf8');
+    console.log(`\n📦 Updated catalog index: ${path.relative(rootDir, indexPath)} (${manifest.length} shards)`);
+  } else {
+    console.log(`\n📦 Catalog index is up to date (${manifest.length} shards).`);
+  }
+
+  console.log(`\n🎉 All ${files.length} shard(s) validated successfully!`);
 }
 
-run();
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  run();
+}

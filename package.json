@@ -4,7 +4,7 @@
   "description": "Official Shards (game and app templates) repository for Midnight Panel",
   "type": "module",
   "scripts": {
-    "test": "node tools/validate.js",
+    "test": "node --test tools/validate.test.js && node tools/validate.js",
     "validate": "node tools/validate.js"
   },
   "repository": {
