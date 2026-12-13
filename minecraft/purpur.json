@@ -24,7 +24,7 @@
         "parser": "properties",
         "mappings": {
           "server-port": "{{SERVER_PORT}}",
-          "server-ip": "{{SERVER_IP}}"
+          "server-ip": "0.0.0.0"
         }
       }
     ],

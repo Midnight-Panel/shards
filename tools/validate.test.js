@@ -86,3 +86,13 @@ test('Paper and Velocity installers use the current stable-build API', () => {
     assert.doesNotMatch(shard.installScript, /api\.papermc\.io\/v2/);
   }
 });
+
+test('Java Minecraft servers bind to the container interfaces, not the host IP', () => {
+  for (const project of ['paper', 'purpur', 'vanilla', 'fabric', 'neoforge']) {
+    const file = new URL(`../minecraft/${project}.json`, import.meta.url);
+    const shard = JSON.parse(fs.readFileSync(file, 'utf8')).shard;
+    const properties = shard.configFiles.find(config => config.path === 'server.properties');
+
+    assert.equal(properties.mappings['server-ip'], '0.0.0.0', `${project} must bind inside Docker`);
+  }
+});
