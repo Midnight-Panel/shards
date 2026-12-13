@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 import { validateShardData } from './validate.js';
 
@@ -71,4 +72,17 @@ test('rejects duplicate variable names and malformed Docker image mappings', () 
 
   assert.ok(result.errors.some(error => error.includes('Invalid Docker image mapping')));
   assert.ok(result.errors.some(error => error.includes('Duplicate variable envVariable')));
+});
+
+test('Paper and Velocity installers use the current stable-build API', () => {
+  for (const project of ['paper', 'velocity']) {
+    const file = new URL(`../minecraft/${project}.json`, import.meta.url);
+    const shard = JSON.parse(fs.readFileSync(file, 'utf8')).shard;
+
+    assert.match(shard.installScript, /https:\/\/fill\.papermc\.io\/v3\/projects\//);
+    assert.match(shard.installScript, /User-Agent:/);
+    assert.match(shard.installScript, /channel == "STABLE"/);
+    assert.match(shard.installScript, /\.downloads\["server:default"\]\.url/);
+    assert.doesNotMatch(shard.installScript, /api\.papermc\.io\/v2/);
+  }
 });
